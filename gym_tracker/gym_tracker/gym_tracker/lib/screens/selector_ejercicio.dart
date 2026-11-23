@@ -57,46 +57,81 @@ class _SelectorEjercicioState extends State<SelectorEjercicio> {
   }
 
   bool _coincide(Ejercicio e) {
-    if (_grupoFiltro != null && e.grupo != _grupoFiltro) return false;
+    final filtro = _grupoFiltro;
+    if (filtro != null &&
+        e.grupo != filtro &&
+        !e.secundarios.contains(filtro)) {
+      return false;
+    }
     final q = _busqueda.trim().toLowerCase();
     if (q.isEmpty) return true;
     return e.nombre.toLowerCase().contains(q) ||
         e.grupo.toLowerCase().contains(q) ||
+        e.equipo.toLowerCase().contains(q) ||
         e.secundarios.any((s) => s.toLowerCase().contains(q));
+  }
+
+    String _subtitulo(Ejercicio e, {bool mostrarPrincipal = false}) {
+    final partes = <String>[];
+    if (mostrarPrincipal) partes.add('Principal: ${e.grupo}');
+    if (e.equipo.isNotEmpty) partes.add(e.equipo);
+    if (e.unilateral) partes.add('Unilateral');
+    if (e.secundarios.isNotEmpty) {
+      partes.add('Secundario: ${e.secundarios.join(', ')}');
+    }
+    return partes.join(' · ');
+  }
+
+  Widget _encabezado(String texto) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(
+        texto,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+      ),
+    );
+  }
+
+  Widget _fila(Ejercicio e, {bool mostrarPrincipal = false}) {
+    final sub = _subtitulo(e, mostrarPrincipal: mostrarPrincipal);
+    return CheckboxListTile(
+      controlAffinity: ListTileControlAffinity.trailing,
+      value: _estaSeleccionado(e),
+      onChanged: (_) => _alternar(e),
+      title: Text(e.nombre),
+      subtitle: sub.isEmpty ? null : Text(sub),
+    );
   }
 
   List<Widget> _lista() {
     final filtrados = _todos.where(_coincide).toList();
     final widgets = <Widget>[];
 
-    for (final grupo in Almacen.grupos) {
-      final delGrupo = filtrados.where((e) => e.grupo == grupo).toList();
-      if (delGrupo.isEmpty) continue;
-
-      widgets.add(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
-            grupo,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-          ),
-        ),
-      );
-      for (final e in delGrupo) {
-        widgets.add(
-          CheckboxListTile(
-            controlAffinity: ListTileControlAffinity.trailing,
-            value: _estaSeleccionado(e),
-            onChanged: (_) => _alternar(e),
-            title: Text(e.nombre),
-            subtitle: e.secundarios.isEmpty
-                ? null
-                : Text('Secundario: ${e.secundarios.join(', ')}'),
-          ),
-        );
+    void seccion(String titulo, List<Ejercicio> lista,
+        {bool mostrarPrincipal = false}) {
+      if (lista.isEmpty) return;
+      widgets.add(_encabezado(titulo));
+      for (final e in lista) {
+        widgets.add(_fila(e, mostrarPrincipal: mostrarPrincipal));
       }
+    }
+
+    final filtro = _grupoFiltro;
+    if (filtro == null) {
+      for (final g in Almacen.grupos) {
+        seccion(g, filtrados.where((e) => e.grupo == g).toList());
+      }
+    } else {
+      seccion(filtro, filtrados.where((e) => e.grupo == filtro).toList());
+      seccion(
+        'También trabajan $filtro',
+        filtrados
+            .where((e) => e.grupo != filtro && e.secundarios.contains(filtro))
+            .toList(),
+        mostrarPrincipal: true,
+      );
     }
 
     if (widgets.isEmpty) {
@@ -122,7 +157,7 @@ class _SelectorEjercicioState extends State<SelectorEjercicio> {
               child: TextField(
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: 'Buscar ejercicio o músculo',
+                  hintText: 'Buscar ejercicio, músculo o equipo',
                   border: OutlineInputBorder(),
                 ),
                 onChanged: (v) => setState(() => _busqueda = v),
@@ -197,17 +232,25 @@ class _DialogoNuevoEjercicio extends StatefulWidget {
 
 class _DialogoNuevoEjercicioState extends State<_DialogoNuevoEjercicio> {
   final _nombre = TextEditingController();
+  final _equipo = TextEditingController();
   String _grupo = Almacen.grupos.first;
+  bool _unilateral = false;
   final Set<String> _secundarios = {};
 
   @override
   void dispose() {
     _nombre.dispose();
+    _equipo.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final conCronometro = gruposCronometro.contains(_grupo);
+    final posiblesSecundarios = Almacen.grupos
+        .where((g) => g != _grupo && !gruposCronometro.contains(g))
+        .toList();
+
     return AlertDialog(
       title: const Text('Nuevo ejercicio'),
       content: SingleChildScrollView(
@@ -219,41 +262,74 @@ class _DialogoNuevoEjercicioState extends State<_DialogoNuevoEjercicio> {
               controller: _nombre,
               decoration: const InputDecoration(labelText: 'Nombre'),
             ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _equipo,
+              decoration: const InputDecoration(
+                labelText: 'Equipo (opcional)',
+                hintText: 'Barra, mancuernas, polea...',
+              ),
+            ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _grupo,
-              decoration: const InputDecoration(labelText: 'Músculo principal'),
+              initialValue: _grupo,
+              decoration: const InputDecoration(labelText: 'Músculo o tipo'),
               items: Almacen.grupos
                   .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                   .toList(),
               onChanged: (v) => setState(() {
                 _grupo = v ?? _grupo;
                 _secundarios.remove(_grupo);
+                if (gruposCronometro.contains(_grupo)) {
+                  _secundarios.clear();
+                  _unilateral = false;
+                }
               }),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Músculos secundarios (opcional)',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final g in Almacen.grupos.where((g) => g != _grupo))
-                  FilterChip(
-                    label: Text(g),
-                    selected: _secundarios.contains(g),
-                    onSelected: (sel) => setState(() {
-                      if (sel) {
-                        _secundarios.add(g);
-                      } else {
-                        _secundarios.remove(g);
-                      }
-                    }),
-                  ),
-              ],
-            ),
+            if (conCronometro)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Este tipo se mide con cronómetro, sin peso ni repeticiones.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              )
+            else ...[
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Unilateral (izquierda y derecha)'),
+                subtitle: const Text(
+                  'Registra la misma cantidad de series para cada lado',
+                ),
+                value: _unilateral,
+                onChanged: (v) => setState(() => _unilateral = v ?? false),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Músculos secundarios (opcional)',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final g in posiblesSecundarios)
+                    FilterChip(
+                      label: Text(g),
+                      selected: _secundarios.contains(g),
+                      onSelected: (sel) => setState(() {
+                        if (sel) {
+                          _secundarios.add(g);
+                        } else {
+                          _secundarios.remove(g);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -271,6 +347,8 @@ class _DialogoNuevoEjercicioState extends State<_DialogoNuevoEjercicio> {
                 id: 'propio_${DateTime.now().millisecondsSinceEpoch}',
                 nombre: nombre,
                 grupo: _grupo,
+                equipo: _equipo.text.trim(),
+                unilateral: _unilateral && !conCronometro,
                 secundarios: _secundarios.toList(),
               ),
             );

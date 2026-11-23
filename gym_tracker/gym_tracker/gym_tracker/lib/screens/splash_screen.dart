@@ -27,18 +27,27 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF0C0C0C),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.fitness_center, size: 96),
-            const SizedBox(height: 16),
-            Text(
-              'Gym Tracker',
-              style: Theme.of(context).textTheme.headlineMedium,
+            Image.asset('assets/logo.png', width: 240),
+            const SizedBox(height: 24),
+            const Text(
+              'Workout Tracker',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+              ),
             ),
             const SizedBox(height: 32),
-            const CircularProgressIndicator(),
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(strokeWidth: 3),
+            ),
           ],
         ),
       ),

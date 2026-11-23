@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+import 'almacen.dart';
 
 class Notificaciones {
   Notificaciones._();
@@ -78,11 +79,11 @@ class Notificaciones {
         'Termina cuando el contador llegue a cero',
         NotificationDetails(
           android: AndroidNotificationDetails(
-            'descanso_cuenta',
+            'descanso_cuenta_v2',
             'Cuenta regresiva del descanso',
             channelDescription: 'Muestra el tiempo que falta de descanso',
-            importance: Importance.low,
-            priority: Priority.low,
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
             ongoing: true,
             autoCancel: false,
             onlyAlertOnce: true,
@@ -164,6 +165,153 @@ class Notificaciones {
       await _plugin.cancel(_idFin);
     } catch (e) {
       debugPrint('Notificaciones: error al cancelar -> $e');
+    }
+  }
+
+    static const List<int> _idsRecordatorio = [10, 11, 12];
+  static const int _idSesionAbierta = 3;
+  static const int _idPrueba = 99;
+
+  NotificationDetails get _detallesRecordatorio => const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'recordatorio_entreno',
+          'Recordatorios de entrenamiento',
+          channelDescription: 'Te avisa cuando llevas varios días sin entrenar',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          visibility: NotificationVisibility.public,
+          icon: _icono,
+        ),
+      );
+
+  NotificationDetails get _detallesSesionAbierta => const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'sesion_abierta',
+          'Entrenamiento sin actividad',
+          channelDescription:
+              'Avisa si dejas un entrenamiento abierto sin actividad',
+          importance: Importance.high,
+          priority: Priority.high,
+          visibility: NotificationVisibility.public,
+          icon: _icono,
+        ),
+      );
+
+  Future<void> _programar({
+    required int id,
+    required String titulo,
+    required String cuerpo,
+    required DateTime momento,
+    required NotificationDetails detalles,
+  }) {
+    return _plugin.zonedSchedule(
+      id,
+      titulo,
+      cuerpo,
+      tz.TZDateTime.from(momento, tz.UTC),
+      detalles,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  }
+
+  /// Cancela y vuelve a programar los recordatorios de "días sin entrenar".
+  /// Se llama al abrir la app, al guardar un entrenamiento y al cambiar ajustes.
+  Future<void> reprogramarRecordatorios() async {
+    if (!_iniciado) await iniciar();
+    if (!_iniciado) return;
+    try {
+      for (final id in _idsRecordatorio) {
+        await _plugin.cancel(id);
+      }
+
+      final almacen = Almacen();
+      final ajustes = await almacen.cargarAjustes();
+      if (!ajustes.recordatorioActivo) return;
+
+      final sesiones = await almacen.cargarSesiones();
+      if (sesiones.isEmpty) return;
+      if (!await _permitido()) return;
+
+      final ultimo = sesiones
+          .map((s) => s.inicio)
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+      final ahora = DateTime.now();
+
+      for (int k = 0; k < _idsRecordatorio.length; k++) {
+        final dias = ajustes.diasSinEntrenar + 2 * k;
+        final momento = DateTime(
+          ultimo.year,
+          ultimo.month,
+          ultimo.day + dias,
+          ajustes.hora,
+          ajustes.minuto,
+        );
+        if (!momento.isAfter(ahora)) continue;
+
+        final texto = dias == 1 ? '1 día' : '$dias días';
+        await _programar(
+          id: _idsRecordatorio[k],
+          titulo: '¡Es hora de entrenar!',
+          cuerpo: 'Llevas $texto sin entrenar. Tu próxima sesión te espera.',
+          momento: momento,
+          detalles: _detallesRecordatorio,
+        );
+        debugPrint('Notificaciones: recordatorio programado para $momento');
+      }
+    } catch (e) {
+      debugPrint('Notificaciones: error al programar recordatorios -> $e');
+    }
+  }
+
+  /// Programa (o reprograma) el aviso de sesión abierta sin actividad.
+  Future<void> programarAvisoSesionAbierta({required int minutos}) async {
+    if (!_iniciado) return;
+    try {
+      if (!await _permitido()) return;
+      await _programar(
+        id: _idSesionAbierta,
+        titulo: '¿Sigues entrenando?',
+        cuerpo:
+            'Llevas $minutos minutos sin registrar nada. Si ya terminaste, guarda o descarta tu entrenamiento.',
+        momento: DateTime.now().add(Duration(minutes: minutos)),
+        detalles: _detallesSesionAbierta,
+      );
+    } catch (e) {
+      debugPrint('Notificaciones: error al programar aviso de sesión -> $e');
+    }
+  }
+
+  Future<void> cancelarAvisoSesionAbierta() async {
+    if (!_iniciado) return;
+    try {
+      await _plugin.cancel(_idSesionAbierta);
+    } catch (e) {
+      debugPrint('Notificaciones: error al cancelar aviso de sesión -> $e');
+    }
+  }
+
+  /// Muestra una notificación al instante. Devuelve false si no hay permiso.
+  Future<bool> mostrarPrueba() async {
+    if (!_iniciado) await iniciar();
+    if (!_iniciado) return false;
+    try {
+      habilitado = await _permitido();
+      if (!habilitado) {
+        await _android?.requestNotificationsPermission();
+        return false;
+      }
+      await _plugin.show(
+        _idPrueba,
+        'Notificación de prueba',
+        'Si ves esto, los avisos funcionan.',
+        _detallesRecordatorio,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Notificaciones: error en la prueba -> $e');
+      return false;
     }
   }
 }

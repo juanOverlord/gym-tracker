@@ -3,6 +3,7 @@ import '../models/sesion.dart';
 import '../services/almacen.dart';
 import '../utils/formato.dart';
 import '../utils/racha.dart';
+import 'compartir_racha_screen.dart';
 
 class EntrenamientoGuardadoScreen extends StatefulWidget {
   final Sesion sesion;
@@ -58,8 +59,11 @@ class _EntrenamientoGuardadoScreenState
                 child: Column(
                   children: [
                     const SizedBox(height: 16),
-                    const Icon(Icons.emoji_events,
-                        size: 88, color: Colors.amber),
+                    Icon(
+                      Icons.emoji_events,
+                      size: 88,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       '¡Felicidades!',
@@ -115,7 +119,25 @@ class _EntrenamientoGuardadoScreenState
                         textAlign: TextAlign.center,
                       ),
                     ],
-                    const SizedBox(height: 24),
+                                        const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => CompartirRachaScreen(
+                              sesion: s,
+                              total: total,
+                              racha: _racha,
+                              dias: _dias,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.ios_share),
+                        label: const Text('Compartir en historias'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
@@ -168,8 +190,11 @@ class _TarjetaRacha extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.local_fire_department,
-                    color: Colors.orange, size: 32),
+                Icon(
+                  Icons.local_fire_department,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 32,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   racha == 1 ? '1 semana de racha' : '$racha semanas de racha',
@@ -237,12 +262,15 @@ class _Dia extends StatelessWidget {
                   builder: (context, valor, child) =>
                       Transform.scale(scale: valor, child: child),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.orange,
+                      color: colores.primary,
                     ),
-                    child: const Icon(Icons.check,
-                        size: 20, color: Colors.white),
+                    child: Icon(
+                      Icons.check,
+                      size: 20,
+                      color: colores.onPrimary,
+                    ),
                   ),
                 ),
             ],

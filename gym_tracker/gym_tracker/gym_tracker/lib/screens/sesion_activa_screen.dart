@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../models/rutina.dart';
 import '../models/sesion.dart';
+import '../services/almacen.dart';
 import '../services/sesion_controller.dart';
 import '../utils/formato.dart';
-import 'selector_ejercicio.dart';
-import '../services/almacen.dart';
+import '../utils/unidades.dart';
 import 'entrenamiento_guardado_screen.dart';
-/// Abre la sesión que está en curso y avisa si se guardó al volver.
+import 'selector_ejercicio.dart';
+
+/// Abre la sesión que está en curso y avisa si se guardó algo al volver.
 Future<void> abrirSesionActiva(BuildContext context) async {
   final mensaje = await Navigator.of(context).push<String>(
     MaterialPageRoute(builder: (_) => const SesionActivaScreen()),
@@ -21,7 +23,7 @@ Future<void> abrirSesionActiva(BuildContext context) async {
 class SesionActivaScreen extends StatelessWidget {
   const SesionActivaScreen({super.key});
 
-      Future<void> _terminar(BuildContext context) async {
+  Future<void> _terminar(BuildContext context) async {
     final ctrl = SesionController.instancia;
     final resultado = await showDialog<_ResultadoTerminar>(
       context: context,
@@ -90,7 +92,7 @@ class SesionActivaScreen extends StatelessWidget {
     }
   }
 
-    Future<void> _agregarEjercicio(BuildContext context) async {
+  Future<void> _agregarEjercicio(BuildContext context) async {
     final elegidos = await showModalBottomSheet<List<Ejercicio>>(
       context: context,
       isScrollControlled: true,
@@ -106,7 +108,8 @@ class SesionActivaScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctrl = SesionController.instancia;
     return ListenableBuilder(
-      listenable: ctrl,
+      // Se redibuja con la sesión y también al cambiar entre kg y lb
+      listenable: Listenable.merge([ctrl, Unidades.usaLibras]),
       builder: (context, _) {
         if (!ctrl.activa) {
           return const Scaffold(body: SizedBox.shrink());
@@ -115,6 +118,14 @@ class SesionActivaScreen extends StatelessWidget {
           appBar: AppBar(
             title: Text(ctrl.rutina!.nombre),
             actions: [
+              Tooltip(
+                message: 'Cambiar entre kg y lb',
+                child: TextButton.icon(
+                  onPressed: Unidades.alternar,
+                  icon: const Icon(Icons.swap_horiz, size: 18),
+                  label: Text(Unidades.etiqueta),
+                ),
+              ),
               TextButton(
                 onPressed: () => _terminar(context),
                 child: const Text('Terminar'),
@@ -132,7 +143,7 @@ class SesionActivaScreen extends StatelessWidget {
                   ctrl: ctrl,
                   indice: i,
                 ),
-                if (ctrl.ejercicios.isEmpty)
+              if (ctrl.ejercicios.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
                   child: Center(
@@ -226,6 +237,7 @@ class _BarraDescanso extends StatelessWidget {
                 builder: (context, valor, _) => LinearProgressIndicator(
                   value: valor,
                   minHeight: 8,
+                  backgroundColor: colores.outlineVariant,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -353,7 +365,7 @@ class _TarjetaEjercicio extends StatelessWidget {
     if (elegido != null) ctrl.cambiarDescanso(indice, elegido);
   }
 
-    Future<void> _eliminar(BuildContext context) async {
+  Future<void> _eliminar(BuildContext context) async {
     final tieneSeries = _e.series.any((s) => s.completada);
     if (tieneSeries) {
       final confirmar = await showDialog<bool>(
@@ -384,10 +396,101 @@ class _TarjetaEjercicio extends StatelessWidget {
     ctrl.eliminarEjercicio(indice);
   }
 
+  Widget _fondoBorrar() {
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: 16),
+      color: Colors.red.shade700,
+      child: const Icon(Icons.delete),
+    );
+  }
+
+  /// Una serie normal (con peso y repeticiones, o con cronómetro).
+  Widget _filaNormal(
+    EjercicioSesion e,
+    int j,
+    bool conCronometro,
+    Serie? anterior,
+  ) {
+    return Dismissible(
+      key: ObjectKey(e.series[j]),
+      direction: DismissDirection.endToStart,
+      background: _fondoBorrar(),
+      onDismissed: (_) => ctrl.eliminarSerie(indice, j),
+      child: conCronometro
+          ? _SerieFilaCardio(
+              numero: j + 1,
+              indiceEjercicio: indice,
+              serie: e.series[j],
+              anterior: anterior,
+            )
+          : _SerieFila(
+              etiqueta: '${j + 1}',
+              esPrimera: j == 0,
+              indiceEjercicio: indice,
+              serie: e.series[j],
+              anterior: anterior,
+            ),
+    );
+  }
+
+  /// Un par de series de un ejercicio unilateral: lado izquierdo y derecho.
+  Widget _filaPar(
+    BuildContext context,
+    EjercicioSesion e,
+    int i,
+    Serie? anteriorIzq,
+    Serie? anteriorDer,
+  ) {
+    return Dismissible(
+      key: ObjectKey(e.series[i]),
+      direction: DismissDirection.endToStart,
+      background: _fondoBorrar(),
+      onDismissed: (_) => ctrl.eliminarSerie(indice, i),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 8, bottom: 2),
+            child: Text(
+              'Serie ${i ~/ 2 + 1}',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+          ),
+          _SerieFila(
+            etiqueta: 'Izq',
+            esPrimera: i == 0,
+            indiceEjercicio: indice,
+            serie: e.series[i],
+            anterior: anteriorIzq,
+          ),
+          _SerieFila(
+            etiqueta: 'Der',
+            esPrimera: false,
+            indiceEjercicio: indice,
+            serie: e.series[i + 1],
+            anterior: anteriorDer,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = _e;
+    final conCronometro = e.ejercicio.usaCronometro;
+    final unilateral = e.ejercicio.unilateral && !conCronometro;
     final anteriores = ctrl.anteriores[e.ejercicio.id]?.series;
+    final totalSegundos =
+        e.series.fold<int>(0, (suma, s) => suma + s.segundosActuales);
+
+    Serie? anteriorDe(int i) =>
+        (anteriores != null && i < anteriores.length) ? anteriores[i] : null;
+
+    final miembro = e.ejercicio.miembro.toLowerCase();
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -396,7 +499,7 @@ class _TarjetaEjercicio extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-                        Row(
+            Row(
               children: [
                 Expanded(
                   child: Column(
@@ -406,6 +509,22 @@ class _TarjetaEjercicio extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium),
                       Text(e.ejercicio.musculos,
                           style: Theme.of(context).textTheme.bodySmall),
+                      if (unilateral)
+                        Text(
+                          'Unilateral · cada ${miembro.isEmpty ? 'lado' : miembro}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      if (conCronometro)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'Tiempo total: ${formatoTiempo(Duration(seconds: totalSegundos))}',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -425,7 +544,7 @@ class _TarjetaEjercicio extends StatelessWidget {
                       ? () => ctrl.moverEjercicio(indice, 1)
                       : null,
                 ),
-                 PopupMenuButton<String>(
+                PopupMenuButton<String>(
                   tooltip: 'Más opciones',
                   onSelected: (valor) {
                     if (valor == 'eliminar') _eliminar(context);
@@ -448,51 +567,74 @@ class _TarjetaEjercicio extends StatelessWidget {
             const SizedBox(height: 8),
             _NotaEjercicio(ejercicio: e),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _elegirDescanso(context),
-              icon: const Icon(Icons.timer_outlined),
-              label: Text('Descanso: ${formatoDescanso(e.descansoSegundos)}'),
-            ),
-            const SizedBox(height: 12),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  SizedBox(width: 36, child: Text('Serie')),
-                  Expanded(child: Center(child: Text('Anterior'))),
-                  SizedBox(width: 70, child: Center(child: Text('Kg'))),
-                  SizedBox(width: 8),
-                  SizedBox(width: 70, child: Center(child: Text('Reps'))),
-                  SizedBox(width: 48),
-                ],
+            if (!conCronometro) ...[
+              OutlinedButton.icon(
+                onPressed: () => _elegirDescanso(context),
+                icon: const Icon(Icons.timer_outlined),
+                label: Text('Descanso: ${formatoDescanso(e.descansoSegundos)}'),
               ),
+              if (unilateral)
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Descansar entre lados'),
+                  subtitle: Text(
+                    e.descansoPorLado
+                        ? 'Descanso después de cada lado'
+                        : 'Descanso solo al terminar ambos lados',
+                  ),
+                  value: e.descansoPorLado,
+                  onChanged: (v) => ctrl.cambiarDescansoPorLado(indice, v),
+                ),
+              const SizedBox(height: 12),
+            ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: conCronometro
+                  ? const Row(
+                      children: [
+                        SizedBox(width: 36, child: Text('Serie')),
+                        Expanded(child: Center(child: Text('Anterior'))),
+                        SizedBox(width: 128, child: Center(child: Text('Tiempo'))),
+                        SizedBox(width: 48),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        const SizedBox(width: 36, child: Text('Serie')),
+                        const Expanded(
+                            child: Center(child: Text('Anterior'))),
+                        SizedBox(
+                          width: 70,
+                          child: Center(
+                            child: Text(mayuscula(Unidades.etiqueta)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const SizedBox(
+                            width: 70, child: Center(child: Text('Reps'))),
+                        const SizedBox(width: 48),
+                      ],
+                    ),
             ),
             const SizedBox(height: 4),
-            for (int j = 0; j < e.series.length; j++)
-              Dismissible(
-                key: ObjectKey(e.series[j]),
-                direction: DismissDirection.endToStart,
-                background: Container(
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.only(right: 16),
-                  color: Colors.red.shade700,
-                  child: const Icon(Icons.delete),
+            if (unilateral) ...[
+              for (int i = 0; i + 1 < e.series.length; i += 2)
+                _filaPar(context, e, i, anteriorDe(i), anteriorDe(i + 1)),
+              if (e.series.length.isOdd)
+                _filaNormal(
+                  e,
+                  e.series.length - 1,
+                  false,
+                  anteriorDe(e.series.length - 1),
                 ),
-                onDismissed: (_) => ctrl.eliminarSerie(indice, j),
-                child: _SerieFila(
-                  numero: j + 1,
-                  serie: e.series[j],
-                  anterior: (anteriores != null && j < anteriores.length)
-                      ? anteriores[j]
-                      : null,
-                  onCompletadaCambiada: (v) =>
-                      ctrl.cambiarSerieCompletada(indice, v),
-                ),
-              ),
+            ] else
+              for (int j = 0; j < e.series.length; j++)
+                _filaNormal(e, j, conCronometro, anteriorDe(j)),
             TextButton.icon(
               onPressed: () => ctrl.agregarSerie(indice),
               icon: const Icon(Icons.add),
-              label: const Text('Agregar serie'),
+              label: Text(unilateral ? 'Agregar serie (izq. y der.)' : 'Agregar serie'),
             ),
           ],
         ),
@@ -531,22 +673,27 @@ class _NotaEjercicioState extends State<_NotaEjercicio> {
         hintText: 'Agregar nota sobre el ejercicio',
         border: OutlineInputBorder(),
       ),
-      onChanged: (v) => widget.ejercicio.nota = v,
+      onChanged: (v) {
+        widget.ejercicio.nota = v;
+        SesionController.instancia.registrarActividad();
+      },
     );
   }
 }
 
 class _SerieFila extends StatefulWidget {
-  final int numero;
+  final String etiqueta; // número de serie, o "Izq" / "Der"
+  final bool esPrimera; // la primera serie reparte sus valores a las demás
+  final int indiceEjercicio;
   final Serie serie;
   final Serie? anterior;
-  final ValueChanged<bool> onCompletadaCambiada;
 
   const _SerieFila({
-    required this.numero,
+    required this.etiqueta,
+    required this.esPrimera,
+    required this.indiceEjercicio,
     required this.serie,
     required this.anterior,
-    required this.onCompletadaCambiada,
   });
 
   @override
@@ -561,9 +708,15 @@ class _SerieFilaState extends State<_SerieFila> {
   void initState() {
     super.initState();
     _peso = TextEditingController(
-        text: widget.serie.peso > 0 ? formatoNumero(widget.serie.peso) : '');
+        text: widget.serie.peso > 0 ? Unidades.numero(widget.serie.peso) : '');
     _reps = TextEditingController(
         text: widget.serie.reps > 0 ? widget.serie.reps.toString() : '');
+  }
+
+  @override
+  void didUpdateWidget(covariant _SerieFila oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sincronizar();
   }
 
   @override
@@ -573,6 +726,36 @@ class _SerieFilaState extends State<_SerieFila> {
     super.dispose();
   }
 
+  /// Si otra parte de la app cambió los valores (por ejemplo, al copiar la
+  /// primera serie o al cambiar entre kg y lb), actualiza lo que se ve en los
+  /// campos.
+  void _sincronizar() {
+    final pesoCampo = double.tryParse(_peso.text.replaceAll(',', '.')) ?? 0;
+    final pesoModelo = Unidades.aMostrar(widget.serie.peso);
+    if ((pesoCampo - pesoModelo).abs() > 0.05) {
+      _peso.text =
+          widget.serie.peso > 0 ? Unidades.numero(widget.serie.peso) : '';
+    }
+
+    final repsCampo = int.tryParse(_reps.text) ?? 0;
+    if (repsCampo != widget.serie.reps) {
+      _reps.text = widget.serie.reps > 0 ? widget.serie.reps.toString() : '';
+    }
+  }
+
+  /// Se llama después de que el usuario escribe peso o repeticiones.
+  void _alEditar(double pesoViejo, int repsViejo) {
+    final ctrl = SesionController.instancia;
+    if (widget.esPrimera) {
+      ctrl.propagarPrimeraSerie(
+        widget.indiceEjercicio,
+        pesoAnterior: pesoViejo,
+        repsAnterior: repsViejo,
+      );
+    }
+    ctrl.registrarActividad();
+  }
+
   void _alMarcar(bool? valor) {
     final marcada = valor ?? false;
     // Si marcas una serie vacía, copia lo de la vez anterior
@@ -580,38 +763,52 @@ class _SerieFilaState extends State<_SerieFila> {
         widget.serie.peso == 0 &&
         widget.serie.reps == 0 &&
         widget.anterior != null) {
+      final pesoViejo = widget.serie.peso;
+      final repsViejo = widget.serie.reps;
       widget.serie.peso = widget.anterior!.peso;
       widget.serie.reps = widget.anterior!.reps;
-      _peso.text = formatoNumero(widget.serie.peso);
-      _reps.text = widget.serie.reps.toString();
+      _peso.text =
+          widget.serie.peso > 0 ? Unidades.numero(widget.serie.peso) : '';
+      _reps.text = widget.serie.reps > 0 ? widget.serie.reps.toString() : '';
+      if (widget.esPrimera) {
+        SesionController.instancia.propagarPrimeraSerie(
+          widget.indiceEjercicio,
+          pesoAnterior: pesoViejo,
+          repsAnterior: repsViejo,
+        );
+      }
     }
     setState(() => widget.serie.completada = marcada);
-    widget.onCompletadaCambiada(marcada);
+    SesionController.instancia
+        .cambiarSerieCompletada(widget.indiceEjercicio, widget.serie, marcada);
   }
 
   @override
   Widget build(BuildContext context) {
     final ant = widget.anterior;
     final completada = widget.serie.completada;
+    final primario = Theme.of(context).colorScheme.primary;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
-        color: completada ? Colors.green.withAlpha(40) : null,
+        color: completada ? primario.withAlpha(34) : null,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              SizedBox(width: 36, child: Text('${widget.numero}')),
+              SizedBox(width: 36, child: Text(widget.etiqueta)),
               Expanded(
                 child: Center(
                   child: Text(
                     ant == null
                         ? '-'
-                        : '${formatoNumero(ant.peso)} kg x ${ant.reps}',
+                        : (ant.peso == 0
+                            ? '${ant.reps} reps'
+                            : '${Unidades.numero(ant.peso)} ${Unidades.etiqueta} x ${ant.reps}'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -625,10 +822,16 @@ class _SerieFilaState extends State<_SerieFila> {
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(
                     isDense: true,
+                    hintText: '0',
                     border: OutlineInputBorder(),
                   ),
-                  onChanged: (v) => widget.serie.peso =
-                      double.tryParse(v.replaceAll(',', '.')) ?? 0,
+                  onChanged: (v) {
+                    final pesoViejo = widget.serie.peso;
+                    final repsViejo = widget.serie.reps;
+                    widget.serie.peso = Unidades.aKg(
+                        double.tryParse(v.replaceAll(',', '.')) ?? 0);
+                    _alEditar(pesoViejo, repsViejo);
+                  },
                 ),
               ),
               const SizedBox(width: 8),
@@ -640,9 +843,15 @@ class _SerieFilaState extends State<_SerieFila> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     isDense: true,
+                    hintText: '0',
                     border: OutlineInputBorder(),
                   ),
-                  onChanged: (v) => widget.serie.reps = int.tryParse(v) ?? 0,
+                  onChanged: (v) {
+                    final pesoViejo = widget.serie.peso;
+                    final repsViejo = widget.serie.reps;
+                    widget.serie.reps = int.tryParse(v) ?? 0;
+                    _alEditar(pesoViejo, repsViejo);
+                  },
                 ),
               ),
               SizedBox(
@@ -652,22 +861,202 @@ class _SerieFilaState extends State<_SerieFila> {
             ],
           ),
           if (completada)
-            const Padding(
-              padding: EdgeInsets.only(top: 2, bottom: 2),
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 2),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.check_circle, size: 14, color: Colors.green),
-                  SizedBox(width: 4),
+                  Icon(Icons.check_circle, size: 14, color: primario),
+                  const SizedBox(width: 4),
                   Text(
                     'Serie completada',
-                    style: TextStyle(fontSize: 12, color: Colors.green),
+                    style: TextStyle(fontSize: 12, color: primario),
                   ),
                 ],
               ),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Fila de una serie con cronómetro (cardio, calentamiento, estiramiento).
+class _SerieFilaCardio extends StatelessWidget {
+  final int numero;
+  final int indiceEjercicio;
+  final Serie serie;
+  final Serie? anterior;
+
+  const _SerieFilaCardio({
+    required this.numero,
+    required this.indiceEjercicio,
+    required this.serie,
+    required this.anterior,
+  });
+
+  void _alMarcar(bool? valor) {
+    final marcada = valor ?? false;
+    if (marcada) serie.pausar();
+    serie.completada = marcada;
+    SesionController.instancia
+        .cambiarSerieCompletada(indiceEjercicio, serie, marcada);
+  }
+
+  Future<void> _editarTiempo(BuildContext context) async {
+    final nuevo = await showDialog<int>(
+      context: context,
+      builder: (_) => _DialogoTiempo(segundos: serie.segundosActuales),
+    );
+    if (nuevo != null) {
+      SesionController.instancia.establecerSegundos(serie, nuevo);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = SesionController.instancia;
+    final corriendo = serie.corriendoDesde != null;
+    final completada = serie.completada;
+    final primario = Theme.of(context).colorScheme.primary;
+    final ant = anterior;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      decoration: BoxDecoration(
+        color: completada ? primario.withAlpha(34) : null,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              SizedBox(width: 36, child: Text('$numero')),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    (ant == null || ant.segundos == 0)
+                        ? '-'
+                        : formatoTiempo(Duration(seconds: ant.segundos)),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: completada ? null : () => _editarTiempo(context),
+                child: SizedBox(
+                  width: 80,
+                  height: 40,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        formatoTiempo(Duration(seconds: serie.segundosActuales)),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: corriendo ? primario : null,
+                            ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton.filledTonal(
+                tooltip: corriendo ? 'Pausar' : 'Iniciar',
+                icon: Icon(corriendo ? Icons.pause : Icons.play_arrow),
+                onPressed:
+                    completada ? null : () => ctrl.alternarCronometro(serie),
+              ),
+              SizedBox(
+                width: 48,
+                child: Checkbox(value: completada, onChanged: _alMarcar),
+              ),
+            ],
+          ),
+          if (completada)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle, size: 14, color: primario),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Serie completada',
+                    style: TextStyle(fontSize: 12, color: primario),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DialogoTiempo extends StatefulWidget {
+  final int segundos;
+
+  const _DialogoTiempo({required this.segundos});
+
+  @override
+  State<_DialogoTiempo> createState() => _DialogoTiempoState();
+}
+
+class _DialogoTiempoState extends State<_DialogoTiempo> {
+  late final TextEditingController _min =
+      TextEditingController(text: '${widget.segundos ~/ 60}');
+  late final TextEditingController _seg =
+      TextEditingController(text: '${widget.segundos % 60}');
+
+  @override
+  void dispose() {
+    _min.dispose();
+    _seg.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Editar tiempo'),
+      content: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _min,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              decoration: const InputDecoration(labelText: 'Min'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: _seg,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              decoration: const InputDecoration(labelText: 'Seg'),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final m = int.tryParse(_min.text) ?? 0;
+            final s = int.tryParse(_seg.text) ?? 0;
+            Navigator.of(context).pop(m * 60 + s);
+          },
+          child: const Text('Guardar'),
+        ),
+      ],
     );
   }
 }

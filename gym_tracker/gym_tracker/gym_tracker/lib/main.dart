@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 import 'screens/splash_screen.dart';
+import 'services/almacen.dart';
 import 'services/notificaciones.dart';
+import 'theme/app_theme.dart';
+import 'utils/unidades.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Unidad de peso elegida (kg o lb) antes de dibujar la primera pantalla
+  final ajustes = await Almacen().cargarAjustes();
+  Unidades.usaLibras.value = ajustes.usarLibras;
+
   runApp(const GymApp());
-  Notificaciones.instancia.iniciar();
+  Notificaciones.instancia
+      .iniciar()
+      .then((_) => Notificaciones.instancia.reprogramarRecordatorios());
 }
 
 class GymApp extends StatelessWidget {
@@ -14,15 +24,9 @@ class GymApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Gym Tracker',
+      title: 'Workout Tracker',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.teal,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.oscuro,
       home: const SplashScreen(),
     );
   }

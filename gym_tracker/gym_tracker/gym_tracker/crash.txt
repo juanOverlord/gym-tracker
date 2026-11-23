@@ -1,0 +1,150 @@
+--------- beginning of crash
+11-17 07:56:29.634  2900  2900 F linker  : CANNOT LINK EXECUTABLE "/system/bin/sem_daemon": cannot locate symbol "eSESpiMwIpcColdResetNotice" referenced by "/system/lib64/libspictrl.so"...
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: Process: com.example.gym_tracker, PID: 19878
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(SourceFile:26)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.rescheduleNotifications(SourceFile:1)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver.onReceive(SourceFile:39)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 09:18:11.936 19878 19878 E AndroidRuntime: 	... 9 more
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: Process: com.example.gym_tracker, PID: 15432
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(SourceFile:26)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.rescheduleNotifications(SourceFile:1)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver.onReceive(SourceFile:39)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 12:52:24.160 15432 15432 E AndroidRuntime: 	... 9 more
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: Process: com.example.gym_tracker, PID: 14267
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver.onReceive(SourceFile:111)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 13:46:08.810 14267 14267 E AndroidRuntime: 	... 9 more
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: Process: com.example.gym_tracker, PID: 18737
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver.onReceive(SourceFile:111)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 13:51:59.761 18737 18737 E AndroidRuntime: 	... 9 more
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: Process: com.example.gym_tracker, PID: 22264
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver.onReceive(SourceFile:111)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 13:56:38.484 22264 22264 E AndroidRuntime: 	... 9 more
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: Process: com.example.gym_tracker, PID: 23271
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver.onReceive(SourceFile:111)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 14:02:18.440 23271 23271 E AndroidRuntime: 	... 9 more
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: Process: com.example.gym_tracker, PID: 19470
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver.onReceive(SourceFile:111)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 15:44:49.204 19470 19470 E AndroidRuntime: 	... 9 more
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: FATAL EXCEPTION: main
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: Process: com.example.gym_tracker, PID: 23855
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver: java.lang.RuntimeException: Missing type parameter.
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5672)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2904)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: Caused by: java.lang.RuntimeException: Missing type parameter.
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at q0.a.<init>(SourceFile:10)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver.onReceive(SourceFile:111)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5663)
+11-17 15:49:16.112 23855 23855 E AndroidRuntime: 	... 9 more

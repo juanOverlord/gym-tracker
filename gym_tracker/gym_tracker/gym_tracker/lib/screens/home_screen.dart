@@ -3,6 +3,8 @@ import 'entrenar_screen.dart';
 import '../services/sesion_controller.dart';
 import '../utils/formato.dart';
 import 'sesion_activa_screen.dart';
+import 'ajustes_screen.dart';
+import 'historial_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,19 +16,43 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _indice = 0;
 
-  static const _titulos = ['Entrenar', 'Nutrición', 'Hábitos', 'Historial'];
+  //static const _titulos = ['Entrenar', 'Nutrición', 'Hábitos', 'Historial'];
 
   final _paginas = const [
     EntrenarScreen(),
     _Pendiente(titulo: 'Nutrición', icono: Icons.restaurant_menu),
     _Pendiente(titulo: 'Hábitos', icono: Icons.water_drop),
-    _Pendiente(titulo: 'Historial', icono: Icons.show_chart),
+    HistorialScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_titulos[_indice])),
+            appBar: AppBar(
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.fitness_center),
+            SizedBox(width: 10),
+            Text(
+              'Workout Tracker',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Ajustes',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AjustesScreen()),
+            ),
+          ),
+        ],
+      ),
       body: _paginas[_indice],
             bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
