@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'entrenar_screen.dart';
 import '../services/sesion_controller.dart';
 import '../utils/formato.dart';
-import 'sesion_activa_screen.dart';
 import 'ajustes_screen.dart';
+import 'entrenar_screen.dart';
+import 'habitos_screen.dart';
 import 'historial_screen.dart';
+import 'nutricion_screen.dart';
+import 'sesion_activa_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,19 +18,39 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _indice = 0;
 
-  //static const _titulos = ['Entrenar', 'Nutrición', 'Hábitos', 'Historial'];
-
   final _paginas = const [
     EntrenarScreen(),
-    _Pendiente(titulo: 'Nutrición', icono: Icons.restaurant_menu),
-    _Pendiente(titulo: 'Hábitos', icono: Icons.water_drop),
+    NutricionScreen(),
+    HabitosScreen(),
     HistorialScreen(),
   ];
 
   @override
+  void initState() {
+    super.initState();
+    // Si la app se abrió recuperando un entrenamiento en curso, se avisa una vez
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctrl = SesionController.instancia;
+      if (ctrl.recuperada && mounted) {
+        ctrl.recuperada = false;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Recuperamos tu entrenamiento en curso'),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(
+              label: 'Continuar',
+              onPressed: () => abrirSesionActiva(context),
+            ),
+          ),
+        );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-            appBar: AppBar(
+      appBar: AppBar(
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -54,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: _paginas[_indice],
-            bottomNavigationBar: Column(
+      bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const _BannerSesion(),
@@ -72,27 +94,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icon(Icons.show_chart), label: 'Historial'),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Pendiente extends StatelessWidget {
-  final String titulo;
-  final IconData icono;
-
-  const _Pendiente({required this.titulo, required this.icono});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icono, size: 64),
-          const SizedBox(height: 12),
-          Text('$titulo (próximamente)'),
         ],
       ),
     );

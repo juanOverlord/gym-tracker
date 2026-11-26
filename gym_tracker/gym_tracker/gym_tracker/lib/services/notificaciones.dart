@@ -3,6 +3,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'almacen.dart';
+import '../models/habito.dart';
+import 'habitos_almacen.dart';
+import '../utils/habitos.dart';
+import 'nutricion_almacen.dart';
 
 class Notificaciones {
   Notificaciones._();
@@ -312,6 +316,136 @@ class Notificaciones {
     } catch (e) {
       debugPrint('Notificaciones: error en la prueba -> $e');
       return false;
+    }
+  }
+    static const int _baseAgua = 200;
+  static const int _maxAgua = 40;
+
+  NotificationDetails get _detallesAgua => const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'recordatorio_agua',
+          'Recordatorios de agua',
+          channelDescription: 'Te recuerda tomar agua durante el día',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          visibility: NotificationVisibility.public,
+          icon: _icono,
+        ),
+      );
+
+  /// Programa los recordatorios de agua que faltan hoy y los de mañana.
+  /// Si ya cumpliste tu meta de hoy, no programa los de hoy.
+  Future<void> reprogramarRecordatoriosAgua() async {
+    if (!_iniciado) await iniciar();
+    if (!_iniciado) return;
+    try {
+      for (int i = 0; i < _maxAgua; i++) {
+        await _plugin.cancel(_baseAgua + i);
+      }
+
+      final ajustes = await Almacen().cargarAjustes();
+      if (!ajustes.recordatorioAgua) return;
+      if (!await _permitido()) return;
+
+      final ahora = DateTime.now();
+      final registros = await AlmacenHabitos().cargarRegistros();
+      final aguaHoy = registros[claveFecha(ahora)]?.aguaMl ?? 0;
+      final metaCumplida = aguaHoy >= ajustes.metaAguaMl;
+      final paso = ajustes.aguaCadaHoras < 1 ? 1 : ajustes.aguaCadaHoras;
+
+      var n = 0;
+      for (int dia = 0; dia < 2; dia++) {
+        if (dia == 0 && metaCumplida) continue;
+        for (int h = ajustes.aguaDesde; h <= ajustes.aguaHasta; h += paso) {
+          if (n >= _maxAgua) break;
+          final momento = DateTime(ahora.year, ahora.month, ahora.day + dia, h);
+          if (!momento.isAfter(ahora)) continue;
+          await _programar(
+            id: _baseAgua + n,
+            titulo: 'Hora de tomar agua',
+            cuerpo: 'Un vaso ahora te acerca a tu meta del día.',
+            momento: momento,
+            detalles: _detallesAgua,
+          );
+          n++;
+        }
+      }
+    } catch (e) {
+      debugPrint('Notificaciones: error al programar recordatorios de agua -> $e');
+    }
+  }
+    static const int _baseComidas = 300;
+  static const int _maxComidas = 100;
+
+  NotificationDetails get _detallesComida => const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'recordatorio_comida',
+          'Recordatorios de comidas',
+          channelDescription: 'Te recuerda tus comidas y colaciones',
+          importance: Importance.high,
+          priority: Priority.high,
+          visibility: NotificationVisibility.public,
+          icon: _icono,
+        ),
+      );
+
+  /// Programa los avisos de comidas de los próximos 14 días.
+  /// Se vuelve a llamar al abrir la app y al cambiar el menú o registrar algo.
+  Future<void> reprogramarRecordatoriosComidas() async {
+    if (!_iniciado) await iniciar();
+    if (!_iniciado) return;
+    try {
+      for (int i = 0; i < _maxComidas; i++) {
+        await _plugin.cancel(_baseComidas + i);
+      }
+      if (!await _permitido()) return;
+
+      final almacen = AlmacenNutricion();
+      final comidas =
+          (await almacen.cargarComidas()).where((c) => c.recordar).toList();
+      if (comidas.isEmpty) return;
+      final config = await almacen.cargarConfig();
+      final registros = await almacen.cargarRegistros();
+
+      final ahora = DateTime.now();
+      var n = 0;
+      for (int d = 0; d < 14; d++) {
+        final fecha = DateTime(ahora.year, ahora.month, ahora.day + d);
+        if (config.diasLibres.contains(fecha.weekday)) continue;
+
+        final delDia = comidas.where((c) => c.aplicaEn(fecha)).toList()
+          ..sort((a, b) => a.horaMin.compareTo(b.horaMin));
+
+        for (final c in delDia) {
+          if (n >= _maxComidas) break;
+          // Si ya registraste esa comida hoy, no hace falta avisar
+          if (d == 0 && registros[claveFecha(fecha)]?[c.id] != null) continue;
+
+          final minutos = c.horaMin - c.antesMin < 0 ? 0 : c.horaMin - c.antesMin;
+          final momento = DateTime(
+            fecha.year,
+            fecha.month,
+            fecha.day,
+            minutos ~/ 60,
+            minutos % 60,
+          );
+          if (!momento.isAfter(ahora)) continue;
+
+          final descripcion = c.descripcion.trim();
+          await _programar(
+            id: _baseComidas + n,
+            titulo: '${c.nombre} · ${horaTexto(c.horaMin)}',
+            cuerpo: descripcion.isEmpty
+                ? 'Es hora de tu ${c.nombre.toLowerCase()}.'
+                : descripcion.split('\n').first,
+            momento: momento,
+            detalles: _detallesComida,
+          );
+          n++;
+        }
+      }
+    } catch (e) {
+      debugPrint('Notificaciones: error al programar avisos de comidas -> $e');
     }
   }
 }

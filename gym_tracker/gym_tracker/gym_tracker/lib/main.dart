@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'screens/splash_screen.dart';
 import 'services/almacen.dart';
 import 'services/notificaciones.dart';
+import 'services/sesion_controller.dart';
 import 'theme/app_theme.dart';
 import 'utils/unidades.dart';
 
@@ -12,10 +13,15 @@ Future<void> main() async {
   final ajustes = await Almacen().cargarAjustes();
   Unidades.usaLibras.value = ajustes.usarLibras;
 
+  // Si Android cerró la app en pleno entrenamiento, se recupera la sesión
+  await SesionController.instancia.restaurar();
+
   runApp(const GymApp());
-  Notificaciones.instancia
-      .iniciar()
-      .then((_) => Notificaciones.instancia.reprogramarRecordatorios());
+  Notificaciones.instancia.iniciar().then((_) async {
+    await Notificaciones.instancia.reprogramarRecordatorios();
+    await Notificaciones.instancia.reprogramarRecordatoriosAgua();
+    await Notificaciones.instancia.reprogramarRecordatoriosComidas();
+  });
 }
 
 class GymApp extends StatelessWidget {

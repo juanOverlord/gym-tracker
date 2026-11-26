@@ -1,15 +1,19 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ajustes.dart';
 import '../models/rutina.dart';
 import '../models/sesion.dart';
 import 'almacen.dart';
 import 'notificaciones.dart';
 
-class SesionController extends ChangeNotifier {
+class SesionController extends ChangeNotifier with WidgetsBindingObserver {
   SesionController._();
   static final SesionController instancia = SesionController._();
+
+  static const _claveSnapshot = 'sesion_en_curso';
 
   final Almacen _almacen = Almacen();
 
@@ -28,7 +32,12 @@ class SesionController extends ChangeNotifier {
 
   DateTime? _ultimoAvisoAgendado;
 
+  /// true si la sesión se recuperó al abrir la app (el inicio lo avisa una vez).
+  bool recuperada = false;
+
   Timer? _timer;
+  Timer? _guardadoPendiente;
+  bool _observando = false;
   bool _iniciando = false;
 
   bool get activa => rutina != null;
@@ -96,15 +105,186 @@ class SesionController extends ChangeNotifier {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     _iniciando = false;
+    _observar(true);
     _ultimoAvisoAgendado = null;
     registrarActividad();
     notifyListeners();
   }
 
-  /// Marca que el usuario hizo algo en la sesión y reprograma el aviso de
-  /// inactividad (como mucho una vez cada 45 segundos).
+  // ------------------------------------------------- guardado y recuperación
+
+  /// Escucha el ciclo de vida de la app para guardar al instante cuando pasa
+  /// a segundo plano (justo antes de que Android pueda cerrarla).
+  void _observar(bool activar) {
+    if (activar && !_observando) {
+      WidgetsBinding.instance.addObserver(this);
+      _observando = true;
+    } else if (!activar && _observando) {
+      WidgetsBinding.instance.removeObserver(this);
+      _observando = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!activa) return;
+    if (state != AppLifecycleState.resumed) {
+      _guardadoPendiente?.cancel();
+      _guardadoPendiente = null;
+      _escribirSnapshot();
+    }
+  }
+
+  /// Guarda la sesión como máximo 2 segundos después de un cambio.
+  void _programarGuardado() {
+    _guardadoPendiente ??= Timer(const Duration(seconds: 2), () {
+      _guardadoPendiente = null;
+      _escribirSnapshot();
+    });
+  }
+
+  Future<void> _escribirSnapshot() async {
+    if (!activa) return;
+    try {
+      Map<String, dynamic>? cronometro;
+      final ejerciciosJson = <Map<String, dynamic>>[];
+      for (int i = 0; i < ejercicios.length; i++) {
+        final e = ejercicios[i];
+        final json = e.toJson();
+        final seriesJson = json['series'] as List;
+        for (int j = 0; j < e.series.length; j++) {
+          final s = e.series[j];
+          final desde = s.corriendoDesde;
+          if (desde != null) {
+            // Se guarda lo acumulado y el momento en que arrancó el cronómetro
+            (seriesJson[j] as Map<String, dynamic>)['segundos'] = s.segundos;
+            cronometro = {'e': i, 's': j, 'desde': desde.toIso8601String()};
+          }
+        }
+        ejerciciosJson.add(json);
+      }
+
+      Map<String, dynamic>? descanso;
+      if (descansoIndice != null && _descansoFin != null) {
+        descanso = {
+          'indice': descansoIndice,
+          'fin': _descansoFin!.toIso8601String(),
+          'total': descansoTotal,
+        };
+      }
+
+      final mapa = <String, dynamic>{
+        'guardado': DateTime.now().toIso8601String(),
+        'rutina': rutina!.toJson(),
+        'inicio': inicio!.toIso8601String(),
+        'ejercicios': ejerciciosJson,
+        'cronometro': cronometro,
+        'descanso': descanso,
+      };
+
+      final prefs = await SharedPreferences.getInstance();
+      if (!activa) return; // se terminó mientras se preparaba el guardado
+      await prefs.setString(_claveSnapshot, jsonEncode(mapa));
+    } catch (_) {}
+  }
+
+  Future<void> _borrarSnapshot() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_claveSnapshot);
+    } catch (_) {}
+  }
+
+  /// Si Android cerró la app en pleno entrenamiento, vuelve a armar la sesión.
+  /// Se llama una vez al abrir la app.
+  Future<void> restaurar() async {
+    if (activa) return;
+    final prefs = await SharedPreferences.getInstance();
+    final texto = prefs.getString(_claveSnapshot);
+    if (texto == null) return;
+
+    try {
+      final j = jsonDecode(texto) as Map<String, dynamic>;
+      final r = Rutina.fromJson(j['rutina'] as Map<String, dynamic>);
+      final guardados = (j['ejercicios'] as List)
+          .map((e) => EjercicioSesion.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      // Pone cada ejercicio al día con el catálogo actual
+      final lista = guardados
+          .map((x) => EjercicioSesion(
+                ejercicio: Almacen.actualizado(x.ejercicio),
+                series: x.series,
+                nota: x.nota,
+                descansoSegundos: x.descansoSegundos,
+                descansoPorLado: x.descansoPorLado,
+              ))
+          .toList();
+
+      _historial = await _almacen.cargarSesiones();
+      _ajustes = await _almacen.cargarAjustes();
+
+      anteriores = {};
+      for (final e in lista) {
+        final previo = _buscarPrevio(e.ejercicio.id);
+        if (previo != null) anteriores[e.ejercicio.id] = previo;
+      }
+
+      // Cronómetro que estaba corriendo: sigue contando desde que arrancó
+      final cro = j['cronometro'] as Map<String, dynamic>?;
+      if (cro != null) {
+        final i = cro['e'] as int;
+        final s = cro['s'] as int;
+        if (i < lista.length && s < lista[i].series.length) {
+          lista[i].series[s].corriendoDesde =
+              DateTime.parse(cro['desde'] as String);
+        }
+      }
+
+      rutina = r;
+      inicio = DateTime.parse(j['inicio'] as String);
+      ejercicios = lista;
+      transcurrido = DateTime.now().difference(inicio!);
+
+      // Descanso que todavía no terminaba
+      final des = j['descanso'] as Map<String, dynamic>?;
+      if (des != null) {
+        final fin = DateTime.parse(des['fin'] as String);
+        final indice = des['indice'] as int;
+        if (fin.isAfter(DateTime.now()) && indice < ejercicios.length) {
+          descansoIndice = indice;
+          _descansoFin = fin;
+          descansoTotal = des['total'] as int;
+          descansoRestante =
+              (fin.difference(DateTime.now()).inMilliseconds / 1000).ceil();
+        }
+      }
+
+      _timer?.cancel();
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+      _observar(true);
+      recuperada = true;
+      _ultimoAvisoAgendado = null;
+      registrarActividad();
+      if (descansoIndice != null) _notificarDescanso();
+      notifyListeners();
+    } catch (_) {
+      // Si los datos están dañados, se descartan para no trabar la app
+      rutina = null;
+      inicio = null;
+      ejercicios = [];
+      await prefs.remove(_claveSnapshot);
+    }
+  }
+
+  // ------------------------------------------------------------ actividad
+
+  /// Marca que el usuario hizo algo en la sesión: programa el guardado y
+  /// reprograma el aviso de inactividad (como mucho una vez cada 45 segundos).
   void registrarActividad() {
     if (!activa) return;
+    _programarGuardado();
+
     final ahora = DateTime.now();
     final ultimo = _ultimoAvisoAgendado;
     if (ultimo != null &&
@@ -419,6 +599,9 @@ class SesionController extends ChangeNotifier {
   void _limpiar() {
     _timer?.cancel();
     _timer = null;
+    _guardadoPendiente?.cancel();
+    _guardadoPendiente = null;
+    _observar(false);
     rutina = null;
     inicio = null;
     transcurrido = Duration.zero;
@@ -426,8 +609,11 @@ class SesionController extends ChangeNotifier {
     anteriores = {};
     _historial = [];
     _ultimoAvisoAgendado = null;
+    recuperada = false;
     _detenerDescanso();
     Notificaciones.instancia.cancelarAvisoSesionAbierta();
+    // La sesión terminó o se descartó: ya no hay nada que recuperar
+    _borrarSnapshot();
     notifyListeners();
   }
 }

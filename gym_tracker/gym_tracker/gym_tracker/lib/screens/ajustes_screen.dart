@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/ajustes.dart';
 import '../services/almacen.dart';
+import '../services/habitos_almacen.dart';
 import '../services/notificaciones.dart';
+import '../utils/habitos.dart';
 import '../utils/unidades.dart';
 
 String _formatoHora(int hora, int minuto) =>
@@ -34,7 +36,10 @@ class _AjustesScreenState extends State<AjustesScreen> {
     setState(() => _ajustes = nuevos);
     Unidades.usaLibras.value = nuevos.usarLibras;
     await _almacen.guardarAjustes(nuevos);
+    // La pestaña Hábitos recarga las metas
+    AlmacenHabitos.cambios.value++;
     await Notificaciones.instancia.reprogramarRecordatorios();
+    await Notificaciones.instancia.reprogramarRecordatoriosAgua();
   }
 
   Future<void> _elegirHora(Ajustes a) async {
@@ -74,12 +79,14 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 const _Encabezado('Unidades de peso'),
                 ListTile(
                   title: const Text('Kilogramos (kg)'),
-                  trailing: !a.usarLibras ? Icon(Icons.check, color: primario) : null,
+                  trailing:
+                      !a.usarLibras ? Icon(Icons.check, color: primario) : null,
                   onTap: () => _cambiar(a.copyWith(usarLibras: false)),
                 ),
                 ListTile(
                   title: const Text('Libras (lb)'),
-                  trailing: a.usarLibras ? Icon(Icons.check, color: primario) : null,
+                  trailing:
+                      a.usarLibras ? Icon(Icons.check, color: primario) : null,
                   onTap: () => _cambiar(a.copyWith(usarLibras: true)),
                 ),
                 Padding(
@@ -89,6 +96,100 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
+                const Divider(),
+                const _Encabezado('Hábitos'),
+                ListTile(
+                  title: const Text('Meta de agua al día'),
+                  trailing: DropdownButton<int>(
+                    value: a.metaAguaMl,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (final ml in const [1500, 2000, 2500, 3000, 3500, 4000])
+                        DropdownMenuItem(
+                          value: ml,
+                          child: Text('${litrosTexto(ml)} L'),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) _cambiar(a.copyWith(metaAguaMl: v));
+                    },
+                  ),
+                ),
+                ListTile(
+                  title: const Text('Meta de sueño'),
+                  trailing: DropdownButton<int>(
+                    value: a.metaSuenoMin,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (int m = 360; m <= 600; m += 30)
+                        DropdownMenuItem(value: m, child: Text(horasMinTexto(m))),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) _cambiar(a.copyWith(metaSuenoMin: v));
+                    },
+                  ),
+                ),
+                SwitchListTile(
+                  title: const Text('Recordatorios de agua'),
+                  subtitle: const Text(
+                    'Se detienen por hoy cuando cumples tu meta',
+                  ),
+                  value: a.recordatorioAgua,
+                  onChanged: (v) => _cambiar(a.copyWith(recordatorioAgua: v)),
+                ),
+                if (a.recordatorioAgua) ...[
+                  ListTile(
+                    title: const Text('Cada'),
+                    trailing: DropdownButton<int>(
+                      value: a.aguaCadaHoras,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        for (final h in const [1, 2, 3, 4])
+                          DropdownMenuItem(
+                            value: h,
+                            child: Text(h == 1 ? '1 hora' : '$h horas'),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) _cambiar(a.copyWith(aguaCadaHoras: v));
+                      },
+                    ),
+                  ),
+                  ListTile(
+                    title: const Text('Desde'),
+                    trailing: DropdownButton<int>(
+                      value: a.aguaDesde,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        for (int h = 5; h <= 12; h++)
+                          DropdownMenuItem(
+                            value: h,
+                            child: Text(horaTexto(h * 60)),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) _cambiar(a.copyWith(aguaDesde: v));
+                      },
+                    ),
+                  ),
+                  ListTile(
+                    title: const Text('Hasta'),
+                    trailing: DropdownButton<int>(
+                      value: a.aguaHasta,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        for (int h = 16; h <= 23; h++)
+                          DropdownMenuItem(
+                            value: h,
+                            child: Text(horaTexto(h * 60)),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) _cambiar(a.copyWith(aguaHasta: v));
+                      },
+                    ),
+                  ),
+                ],
                 const Divider(),
                 const _Encabezado('Recordatorio de inactividad'),
                 SwitchListTile(
